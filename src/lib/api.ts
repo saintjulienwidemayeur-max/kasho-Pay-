@@ -108,6 +108,9 @@ export type CardProfile = {
 };
 export const cardProfileFn = () => call<CardProfile>("cardProfileFn", {});
 export const retryCardProfileFn = () => call<CardProfile>("retryCardProfileFn", {});
+/** New photos of the ID (JPEG data URLs): they replace the document used so far and the verification is sent again at once. */
+export const uploadCardIdFn = (a: Arg<{ docType: "NIN" | "PASSPORT" | "DRIVERS_LICENSE" | "VOTERS_CARD"; front: string; back?: string | undefined }>) =>
+  call<CardProfile>("uploadCardIdFn", a.data);
 export const createCardFn = (a: Arg<{ label?: string | undefined; color: CardColor; brand: "VISA" | "MASTERCARD"; amountUsd: number }>) =>
   call<{ cardId: string; transactionId: string }>("createCardFn", a.data);
 export const syncCardFn = (a: Arg<{ cardId: string }>) => call<{ status: string }>("syncCardFn", a.data);

@@ -1,6 +1,41 @@
 // English -> French dictionary. Keys are the exact English UI strings.
 // Missing a translation? Add the English text as key. Open the app with ?i18n-debug=1 to list untranslated strings in the console.
 export const FR: Record<string, string> = {
+  // Card holder fix (photos of the ID)
+  "Add what is missing or wrong below, then send it again.": "Ajoutez ci-dessous ce qui manque ou ce qui est faux, puis renvoyez-le.",
+  "For the photo to be accepted": "Pour que la photo soit acceptée",
+  "Photograph the physical document itself, not a screenshot or a photo of a screen.": "Photographiez la pièce physique elle-même, pas une capture d'écran ni une photo d'écran.",
+  "The whole document: the four corners visible, nothing outside the frame.": "La pièce entière : les quatre coins visibles, rien qui sort du cadre.",
+  "Flat, sharp and well lit: readable text, no glare, no blur.": "À plat, nette et bien éclairée : texte lisible, sans reflet, sans flou.",
+  "Front and back for every document except a passport.": "Recto et verso pour toute pièce autre que le passeport.",
+  "The document must be valid (not expired).": "La pièce doit être en cours de validité (non expirée).",
+  "Document type": "Type de pièce",
+  "National ID card": "Carte d'identité nationale",
+  "Passport": "Passeport",
+  "Driver's license": "Permis de conduire",
+  "Voter's card": "Carte d'électeur",
+  "Front of the document": "Recto de la pièce",
+  "Back of the document": "Verso de la pièce",
+  "Add the back of the document too.": "Ajoutez aussi le verso de la pièce.",
+  "Ready": "Prête",
+  "Change": "Changer",
+  "Check your phone number and address": "Vérifiez votre numéro de téléphone et votre adresse",
+  "Your name, birth date and ID number come from your identity verification and cannot be changed here. If one of them is wrong, contact support.": "Votre nom, votre date de naissance et votre numéro de pièce viennent de votre vérification d'identité et ne peuvent pas être changés ici. Si l'un d'eux est faux, contactez le support.",
+  "Send the photos again": "Renvoyer les photos",
+  "Sent. The card issuer is verifying it again.": "Envoyé. L'émetteur des cartes le vérifie à nouveau.",
+  "Sent, but it was not accepted yet.": "Envoyé, mais pas encore accepté.",
+  "Choose a photo (JPEG or PNG).": "Choisissez une photo (JPEG ou PNG).",
+  "This file could not be opened as a photo. Take the photo again.": "Ce fichier n'a pas pu être ouvert comme une photo. Reprenez la photo.",
+  "This browser cannot prepare the photo.": "Ce navigateur ne peut pas préparer la photo.",
+  "The front photo must be a JPEG or PNG image.": "La photo du recto doit être une image JPEG ou PNG.",
+  "The back photo must be a JPEG or PNG image.": "La photo du verso doit être une image JPEG ou PNG.",
+  "The front photo is empty.": "La photo du recto est vide.",
+  "The back photo is empty.": "La photo du verso est vide.",
+  "The front photo is too large (4 MB at most).": "La photo du recto est trop lourde (4 Mo au plus).",
+  "The back photo is too large (4 MB at most).": "La photo du verso est trop lourde (4 Mo au plus).",
+  "Add the back of the document too: only a passport has no back.": "Ajoutez aussi le verso : seul un passeport n'a pas de verso.",
+  "We could not save your photo. Please try again.": "Nous n'avons pas pu enregistrer votre photo. Veuillez réessayer.",
+  "Invalid request. Check the photos you chose.": "Requête invalide. Vérifiez les photos choisies.",
   // New card program (card profile, Apple Pay / Google Pay)
   "Verify your identity first": "Vérifiez d'abord votre identité",
   "A card is issued in your name: we need to verify your identity (ID document and a quick selfie) before.": "Une carte est émise à votre nom : nous devons d'abord vérifier votre identité (pièce d'identité et un selfie rapide).",
@@ -414,6 +449,9 @@ export const MONTHS_FR: Record<string, string> = {
 
 // Dynamic strings: [regex, replacement]. $1... are the captured parts (amounts, names stay as they are).
 export const PATTERNS: [RegExp, string][] = [
+  [/^This photo is too small \((\d+) x (\d+)\)\. Take it again closer, with the whole document in the frame\.$/, "Cette photo est trop petite ($1 x $2). Reprenez-la de plus près, avec toute la pièce dans le cadre."],
+  [/^The front photo is too small \(at least 600 x 400 pixels\)\. Take it again closer, with the whole document in the frame\.$/, "La photo du recto est trop petite (600 x 400 pixels au moins). Reprenez-la de plus près, avec toute la pièce dans le cadre."],
+  [/^The back photo is too small \(at least 600 x 400 pixels\)\. Take it again closer, with the whole document in the frame\.$/, "La photo du verso est trop petite (600 x 400 pixels au moins). Reprenez-la de plus près, avec toute la pièce dans le cadre."],
   [/^The card issuer did not accept your ID document: (.+)\. Try again, or contact support\.$/, "L'émetteur des cartes n'a pas accepté votre pièce d'identité : $1. Réessayez ou contactez le support."],
   [/^The card issuer did not accept your ID document\. Try again, or contact support\.$/, "L'émetteur des cartes n'a pas accepté votre pièce d'identité. Réessayez ou contactez le support."],
   [/^On card · (.+) · you can move up to (.+)$/, "Sur la carte · $1 · vous pouvez déplacer jusqu'à $2"],

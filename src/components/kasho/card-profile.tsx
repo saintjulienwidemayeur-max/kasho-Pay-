@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { cardProfileFn, retryCardProfileFn, type CardProfile } from "@/lib/api";
+import { cardProfileFn, retryCardProfileFn, uploadCardIdFn, type CardProfile } from "@/lib/api";
+import { photoProblem, prepareIdPhoto, type IdPhoto } from "@/lib/image";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage } from "@/lib/format";
 import { refreshSession, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -67,14 +69,13 @@ export function CardProfilePanel({ profile, onClose }: { profile: CardProfile; o
   }
   if (profile.state === "failed") {
     return (
-      <Box tone="bad" icon={<AlertTriangle className="h-5 w-5 text-destructive" />} title="Your card profile was not verified">
-        <p>{profile.reason ?? "The card issuer could not verify your identity. Please contact support."}</p>
-        {profile.canRetry && (
-          <Button variant="outline" className="mt-3 rounded-xl" disabled={busy} onClick={retry}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Try again
-          </Button>
-        )}
-      </Box>
+      <div className="space-y-4">
+        <Box tone="bad" icon={<AlertTriangle className="h-5 w-5 text-destructive" />} title="Your card profile was not verified">
+          <p>{profile.reason ?? "The card issuer could not verify your identity. Please contact support."}</p>
+          <p className="mt-2">Add what is missing or wrong below, then send it again.</p>
+        </Box>
+        <FixForm onDone={(next) => qc.setQueryData(["card-profile"], next)} />
+      </div>
     );
   }
   // none / pending: the issuer is verifying the holder
@@ -198,5 +199,147 @@ export function WalletPayGuide() {
         </div>
       )}
     </section>
+  );
+}
+
+const DOC_TYPES = [
+  { value: "NIN", label: "National ID card" },
+  { value: "PASSPORT", label: "Passport" },
+  { value: "DRIVERS_LICENSE", label: "Driver's license" },
+  { value: "VOTERS_CARD", label: "Voter's card" },
+] as const;
+type DocType = (typeof DOC_TYPES)[number]["value"];
+const docTypeOf = (v: unknown): DocType => {
+  const t = String(v ?? "").toLowerCase();
+  return t.includes("passport") ? "PASSPORT" : t.includes("driv") ? "DRIVERS_LICENSE" : t.includes("vot") ? "VOTERS_CARD" : "NIN";
+};
+
+/**
+ * When the card holder was not accepted: the customer adds what the issuer asks for (the usual cause is the photo of the ID: cut off,
+ * blurry, a screenshot, no back), checks the phone number and the address, and sends it again. The details that come from the identity
+ * verification (name, birth date, ID number) are not editable here.
+ */
+function FixForm({ onDone }: { onDone: (p: CardProfile) => void }) {
+  const session = useSession();
+  const p = session?.profile;
+  const [docType, setDocType] = useState<DocType>(() => docTypeOf((p as { kyc_doc_type?: string } | null | undefined)?.kyc_doc_type));
+  const [front, setFront] = useState<IdPhoto | null>(null);
+  const [back, setBack] = useState<IdPhoto | null>(null);
+  const [photoError, setPhotoError] = useState<{ front?: string; back?: string }>({});
+  const [c, setC] = useState({ phoneCode: p?.phone_code || "+509", phone: p?.phone_number ?? "", street: p?.address_street ?? "", city: p?.address_city ?? "", state: p?.address_state ?? "", postal: p?.address_postal_code ?? "" });
+  const [busy, setBusy] = useState(false);
+  const needsBack = docType !== "PASSPORT";
+  const set = (k: keyof typeof c) => (e: React.ChangeEvent<HTMLInputElement>) => setC((v) => ({ ...v, [k]: e.target.value }));
+  const contactOk = c.phone.replace(/\D/g, "").length >= 7 && [c.street, c.city, c.state, c.postal].every((v) => v.trim().length > 1);
+  const photosOk = !front ? true : !needsBack || !!back; // photos are optional (the details alone may be what is missing), but if one is sent the set must be whole
+  const contactChanged = c.phoneCode !== (p?.phone_code || "+509") || c.phone.replace(/\D/g, "") !== (p?.phone_number ?? "") || c.street !== (p?.address_street ?? "") || c.city !== (p?.address_city ?? "") || c.state !== (p?.address_state ?? "") || c.postal !== (p?.address_postal_code ?? "");
+
+  const choose = (side: "front" | "back") => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const photo = await prepareIdPhoto(file);
+      const bad = photoProblem(photo.width, photo.height);
+      setPhotoError((v) => ({ ...v, [side]: bad ?? undefined }));
+      if (bad) return side === "front" ? setFront(null) : setBack(null);
+      side === "front" ? setFront(photo) : setBack(photo);
+    } catch (err) {
+      setPhotoError((v) => ({ ...v, [side]: errorMessage(err) }));
+    }
+  };
+
+  const send = async () => {
+    setBusy(true);
+    try {
+      if (contactChanged) {
+        if (!session) throw new Error("Please sign in again.");
+        const { error } = await supabase.from("profiles").update({
+          phone_code: c.phoneCode.trim() || "+509", phone_number: c.phone.replace(/\D/g, ""), address_street: c.street.trim(), address_city: c.city.trim(),
+          address_state: c.state.trim(), address_postal_code: c.postal.trim(),
+        }).eq("id", session.id);
+        if (error) throw error;
+        await refreshSession();
+      }
+      const next = front
+        ? await uploadCardIdFn({ data: { docType, front: front.dataUrl, ...(needsBack && back ? { back: back.dataUrl } : {}) } })
+        : await retryCardProfileFn();
+      toast.success(next.state === "failed" ? "Sent, but it was not accepted yet." : "Sent. The card issuer is verifying it again.");
+      onDone(next);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <form className="space-y-4 rounded-xl border border-border p-4" onSubmit={(e) => { e.preventDefault(); if (!busy && contactOk && photosOk) void send(); }}>
+      <div className="rounded-lg bg-secondary/40 p-3 text-xs text-muted-foreground">
+        <p className="mb-1 font-medium text-foreground">For the photo to be accepted</p>
+        <ul className="list-disc space-y-0.5 pl-4">
+          <li>Photograph the physical document itself, not a screenshot or a photo of a screen.</li>
+          <li>The whole document: the four corners visible, nothing outside the frame.</li>
+          <li>Flat, sharp and well lit: readable text, no glare, no blur.</li>
+          <li>Front and back for every document except a passport.</li>
+          <li>The document must be valid (not expired).</li>
+        </ul>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Document type</Label>
+        <Select value={docType} onValueChange={(v) => { setDocType(v as DocType); if (v === "PASSPORT") setBack(null); }}>
+          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+          <SelectContent>{DOC_TYPES.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+
+      <PhotoField id="fix-front" label="Front of the document" photo={front} error={photoError.front} onChange={choose("front")} onClear={() => setFront(null)} />
+      {needsBack && <PhotoField id="fix-back" label="Back of the document" photo={back} error={photoError.back} onChange={choose("back")} onClear={() => setBack(null)} />}
+      {front && needsBack && !back && <p className="text-xs text-destructive">Add the back of the document too.</p>}
+
+      <details className="rounded-lg border border-border p-3 text-sm" open={!contactOk}>
+        <summary className="cursor-pointer text-sm font-medium">Check your phone number and address</summary>
+        <div className="mt-3 space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="fx-phone">Phone number</Label>
+            <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
+              <Input aria-label="Country code" className="h-11 rounded-xl text-center" value={c.phoneCode} onChange={(e) => setC((v) => ({ ...v, phoneCode: e.target.value.replace(/[^\d+]/g, "") }))} />
+              <Input id="fx-phone" type="tel" className="h-11 rounded-xl" value={c.phone} onChange={set("phone")} />
+            </div>
+          </div>
+          <div className="space-y-2"><Label htmlFor="fx-street">Street address</Label><Input id="fx-street" className="h-11 rounded-xl" value={c.street} onChange={set("street")} /></div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-2"><Label htmlFor="fx-city">City</Label><Input id="fx-city" className="h-11 rounded-xl" value={c.city} onChange={set("city")} /></div>
+            <div className="space-y-2"><Label htmlFor="fx-state">State</Label><Input id="fx-state" className="h-11 rounded-xl" value={c.state} onChange={set("state")} /></div>
+            <div className="space-y-2"><Label htmlFor="fx-zip">Postal code</Label><Input id="fx-zip" className="h-11 rounded-xl" value={c.postal} onChange={set("postal")} /></div>
+          </div>
+          <p className="text-xs text-muted-foreground">Your name, birth date and ID number come from your identity verification and cannot be changed here. If one of them is wrong, contact support.</p>
+        </div>
+      </details>
+
+      <Button type="submit" className="h-11 w-full rounded-xl shadow-neon" disabled={busy || !contactOk || !photosOk}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {front ? "Send the photos again" : "Try again"}
+      </Button>
+    </form>
+  );
+}
+
+function PhotoField({ id, label, photo, error, onChange, onClear }: { id: string; label: string; photo: IdPhoto | null; error: string | undefined; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void }) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {photo ? (
+        <div className="flex items-center gap-3 rounded-xl border border-border p-2">
+          <img src={photo.dataUrl} alt="" className="h-16 w-24 rounded-lg object-cover" />
+          <div className="min-w-0 flex-1 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1 text-foreground"><CheckCircle2 className="h-3.5 w-3.5 text-primary" /> Ready</p>
+            <p>{`${photo.width} x ${photo.height} · ${Math.max(1, Math.round(photo.bytes / 1024))} KB`}</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={onClear}>Change</Button>
+        </div>
+      ) : (
+        <Input id={id} type="file" accept="image/*" className="h-auto rounded-xl py-2" onChange={onChange} aria-invalid={!!error} />
+      )}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    </div>
   );
 }
