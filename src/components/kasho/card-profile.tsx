@@ -74,7 +74,7 @@ export function CardProfilePanel({ profile, onClose }: { profile: CardProfile; o
           <p>{profile.reason ?? "The card issuer could not verify your identity. Please contact support."}</p>
           <p className="mt-2">Add what is missing or wrong below, then send it again.</p>
         </Box>
-        <FixForm onDone={(next) => qc.setQueryData(["card-profile"], next)} />
+        <FixForm photos={profile.photos} onDone={(next) => qc.setQueryData(["card-profile"], next)} />
       </div>
     );
   }
@@ -219,7 +219,7 @@ const docTypeOf = (v: unknown): DocType => {
  * blurry, a screenshot, no back), checks the phone number and the address, and sends it again. The details that come from the identity
  * verification (name, birth date, ID number) are not editable here.
  */
-function FixForm({ onDone }: { onDone: (p: CardProfile) => void }) {
+function FixForm({ photos, onDone }: { photos: CardProfile["photos"]; onDone: (p: CardProfile) => void }) {
   const session = useSession();
   const p = session?.profile;
   const [docType, setDocType] = useState<DocType>(() => docTypeOf((p as { kyc_doc_type?: string } | null | undefined)?.kyc_doc_type));
@@ -231,7 +231,8 @@ function FixForm({ onDone }: { onDone: (p: CardProfile) => void }) {
   const needsBack = docType !== "PASSPORT";
   const set = (k: keyof typeof c) => (e: React.ChangeEvent<HTMLInputElement>) => setC((v) => ({ ...v, [k]: e.target.value }));
   const contactOk = c.phone.replace(/\D/g, "").length >= 7 && [c.street, c.city, c.state, c.postal].every((v) => v.trim().length > 1);
-  const photosOk = !front ? true : !needsBack || !!back; // photos are optional (the details alone may be what is missing), but if one is sent the set must be whole
+  // Only the photo that is missing has to be sent: the one already saved (from the identity verification, say) is kept.
+  const photosOk = true;
   const contactChanged = c.phoneCode !== (p?.phone_code || "+509") || c.phone.replace(/\D/g, "") !== (p?.phone_number ?? "") || c.street !== (p?.address_street ?? "") || c.city !== (p?.address_city ?? "") || c.state !== (p?.address_state ?? "") || c.postal !== (p?.address_postal_code ?? "");
 
   const choose = (side: "front" | "back") => async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -261,8 +262,8 @@ function FixForm({ onDone }: { onDone: (p: CardProfile) => void }) {
         if (error) throw error;
         await refreshSession();
       }
-      const next = front
-        ? await uploadCardIdFn({ data: { docType, front: front.dataUrl, ...(needsBack && back ? { back: back.dataUrl } : {}) } })
+      const next = front || (needsBack && back)
+        ? await uploadCardIdFn({ data: { docType, ...(front ? { front: front.dataUrl } : {}), ...(needsBack && back ? { back: back.dataUrl } : {}) } })
         : await retryCardProfileFn();
       toast.success(next.state === "failed" ? "Sent, but it was not accepted yet." : "Sent. The card issuer is verifying it again.");
       onDone(next);
@@ -292,9 +293,8 @@ function FixForm({ onDone }: { onDone: (p: CardProfile) => void }) {
         </Select>
       </div>
 
-      <PhotoField id="fix-front" label="Front of the document" photo={front} error={photoError.front} onChange={choose("front")} onClear={() => setFront(null)} />
-      {needsBack && <PhotoField id="fix-back" label="Back of the document" photo={back} error={photoError.back} onChange={choose("back")} onClear={() => setBack(null)} />}
-      {front && needsBack && !back && <p className="text-xs text-destructive">Add the back of the document too.</p>}
+      <PhotoField id="fix-front" label="Front of the document" missing={photos ? !photos.front : false} photo={front} error={photoError.front} onChange={choose("front")} onClear={() => setFront(null)} />
+      {needsBack && <PhotoField id="fix-back" label="Back of the document" missing={photos ? photos.backRequired && !photos.back : false} photo={back} error={photoError.back} onChange={choose("back")} onClear={() => setBack(null)} />}
 
       <details className="rounded-lg border border-border p-3 text-sm" open={!contactOk}>
         <summary className="cursor-pointer text-sm font-medium">Check your phone number and address</summary>
@@ -323,10 +323,10 @@ function FixForm({ onDone }: { onDone: (p: CardProfile) => void }) {
   );
 }
 
-function PhotoField({ id, label, photo, error, onChange, onClear }: { id: string; label: string; photo: IdPhoto | null; error: string | undefined; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void }) {
+function PhotoField({ id, label, missing, photo, error, onChange, onClear }: { id: string; label: string; missing: boolean; photo: IdPhoto | null; error: string | undefined; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{label}{missing && <span className="ml-2 text-xs font-normal text-destructive">Missing</span>}{!missing && !photo && <span className="ml-2 text-xs font-normal text-muted-foreground">Already saved: add one only to replace it</span>}</Label>
       {photo ? (
         <div className="flex items-center gap-3 rounded-xl border border-border p-2">
           <img src={photo.dataUrl} alt="" className="h-16 w-24 rounded-lg object-cover" />

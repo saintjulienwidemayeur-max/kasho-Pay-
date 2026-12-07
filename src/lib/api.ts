@@ -105,11 +105,13 @@ export const sendMoney = (a: Arg<{ username: string; amountUsd: number; note?: s
 export type CardProfile = {
   state: "needs_kyc" | "needs_profile" | "none" | "pending" | "ready" | "failed";
   reason: string | null; missing: string[]; holderId: string | null; canRetry: boolean;
+  /** Which photos of the ID are already saved (so only the missing one has to be added). */
+  photos?: { front: boolean; back: boolean; backRequired: boolean };
 };
 export const cardProfileFn = () => call<CardProfile>("cardProfileFn", {});
 export const retryCardProfileFn = () => call<CardProfile>("retryCardProfileFn", {});
 /** New photos of the ID (JPEG data URLs): they replace the document used so far and the verification is sent again at once. */
-export const uploadCardIdFn = (a: Arg<{ docType: "NIN" | "PASSPORT" | "DRIVERS_LICENSE" | "VOTERS_CARD"; front: string; back?: string | undefined }>) =>
+export const uploadCardIdFn = (a: Arg<{ docType: "NIN" | "PASSPORT" | "DRIVERS_LICENSE" | "VOTERS_CARD"; front?: string | undefined; back?: string | undefined }>) =>
   call<CardProfile>("uploadCardIdFn", a.data);
 export const createCardFn = (a: Arg<{ label?: string | undefined; color: CardColor; brand: "VISA" | "MASTERCARD"; amountUsd: number }>) =>
   call<{ cardId: string; transactionId: string }>("createCardFn", a.data);

@@ -1,6 +1,11 @@
 // English -> French dictionary. Keys are the exact English UI strings.
 // Missing a translation? Add the English text as key. Open the app with ?i18n-debug=1 to list untranslated strings in the console.
 export const FR: Record<string, string> = {
+  "Missing": "Manquant",
+  "Already saved: add one only to replace it": "Déjà enregistrée : n'en ajoutez une que pour la remplacer",
+  "Choose at least one photo: the front, the back, or both.": "Choisissez au moins une photo : le recto, le verso, ou les deux.",
+  "Add the front photo too: none is saved yet.": "Ajoutez aussi la photo du recto : aucune n'est enregistrée.",
+  "Add the photo of the passport.": "Ajoutez la photo du passeport.",
   // Card holder fix (photos of the ID)
   "Add what is missing or wrong below, then send it again.": "Ajoutez ci-dessous ce qui manque ou ce qui est faux, puis renvoyez-le.",
   "For the photo to be accepted": "Pour que la photo soit acceptée",
