@@ -1,6 +1,7 @@
 // English -> French dictionary. Keys are the exact English UI strings.
 // Missing a translation? Add the English text as key. Open the app with ?i18n-debug=1 to list untranslated strings in the console.
 export const FR: Record<string, string> = {
+  "Your phone number was not accepted. Enter it with its country code (for example +509 3700 1234), then send it again.": "Votre numéro de téléphone n'a pas été accepté. Saisissez-le avec l'indicatif du pays (par exemple +509 3700 1234), puis renvoyez-le.",
   "Card creation is paused for a short while by our banking partner. Please try again later.": "La création de cartes est suspendue un court instant par notre banque partenaire. Réessayez plus tard.",
   "Your card profile has not been sent yet": "Votre profil de carte n'a pas encore été envoyé",
   "Add what is missing below, then send it to the card issuer.": "Ajoutez ce qui manque ci-dessous, puis envoyez-le à l'émetteur de la carte.",
@@ -457,6 +458,7 @@ export const MONTHS_FR: Record<string, string> = {
 
 // Dynamic strings: [regex, replacement]. $1... are the captured parts (amounts, names stay as they are).
 export const PATTERNS: [RegExp, string][] = [
+  [/^The card issuer did not accept your details: (.+)$/, "L'émetteur de la carte n'a pas accepté vos informations : $1"],
   [/^This photo is too small \((\d+) x (\d+)\)\. Take it again closer, with the whole document in the frame\.$/, "Cette photo est trop petite ($1 x $2). Reprenez-la de plus près, avec toute la pièce dans le cadre."],
   [/^The front photo is too small \(at least 600 x 400 pixels\)\. Take it again closer, with the whole document in the frame\.$/, "La photo du recto est trop petite (600 x 400 pixels au moins). Reprenez-la de plus près, avec toute la pièce dans le cadre."],
   [/^The back photo is too small \(at least 600 x 400 pixels\)\. Take it again closer, with the whole document in the frame\.$/, "La photo du verso est trop petite (600 x 400 pixels au moins). Reprenez-la de plus près, avec toute la pièce dans le cadre."],
