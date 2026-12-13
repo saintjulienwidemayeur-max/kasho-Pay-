@@ -1,6 +1,7 @@
 // English -> French dictionary. Keys are the exact English UI strings.
 // Missing a translation? Add the English text as key. Open the app with ?i18n-debug=1 to list untranslated strings in the console.
 export const FR: Record<string, string> = {
+  "Card creation is paused for a short while by our banking partner. Please try again later.": "La création de cartes est suspendue un court instant par notre banque partenaire. Réessayez plus tard.",
   "Your card profile has not been sent yet": "Votre profil de carte n'a pas encore été envoyé",
   "Add what is missing below, then send it to the card issuer.": "Ajoutez ce qui manque ci-dessous, puis envoyez-le à l'émetteur de la carte.",
   "Missing": "Manquant",
