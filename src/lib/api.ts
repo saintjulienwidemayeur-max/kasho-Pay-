@@ -105,6 +105,8 @@ export const sendMoney = (a: Arg<{ username: string; amountUsd: number; note?: s
 export type CardProfile = {
   state: "needs_kyc" | "needs_profile" | "none" | "pending" | "ready" | "failed";
   reason: string | null; missing: string[]; holderId: string | null; canRetry: boolean;
+  /** false = nothing reached the card issuer yet (not a refusal). */
+  sent?: boolean;
   /** Which photos of the ID are already saved (so only the missing one has to be added). */
   photos?: { front: boolean; back: boolean; backRequired: boolean };
 };

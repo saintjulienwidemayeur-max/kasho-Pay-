@@ -70,9 +70,9 @@ export function CardProfilePanel({ profile, onClose }: { profile: CardProfile; o
   if (profile.state === "failed") {
     return (
       <div className="space-y-4">
-        <Box tone="bad" icon={<AlertTriangle className="h-5 w-5 text-destructive" />} title="Your card profile was not verified">
+        <Box tone={profile.sent === false ? "muted" : "bad"} icon={<AlertTriangle className={profile.sent === false ? "h-5 w-5 text-primary" : "h-5 w-5 text-destructive"} />} title={profile.sent === false ? "Your card profile has not been sent yet" : "Your card profile was not verified"}>
           <p>{profile.reason ?? "The card issuer could not verify your identity. Please contact support."}</p>
-          <p className="mt-2">Add what is missing or wrong below, then send it again.</p>
+          <p className="mt-2">{profile.sent === false ? "Add what is missing below, then send it to the card issuer." : "Add what is missing or wrong below, then send it again."}</p>
         </Box>
         <FixForm photos={profile.photos} onDone={(next) => qc.setQueryData(["card-profile"], next)} />
       </div>
